@@ -13,7 +13,8 @@
     "package": "npm run build && npm run bundle",
     "test": "node --test test/*.test.js",
     "lint": "tsc --noEmit",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "test:unit": "node --test test/unit.test.js"
   },
   "keywords": [
     "thumbnail",

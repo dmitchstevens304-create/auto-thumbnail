@@ -4,6 +4,7 @@ import * as core from '@actions/core';
 import * as glob from '@actions/glob';
 import { createThumbnails } from './core';
 import { Placement, Scrim, ThumbnailResult } from './core/types';
+import { ensureFfmpeg, InstallMode } from './setup-ffmpeg';
 
 /** Read an input, returning undefined when it was left blank. */
 function str(name: string): string | undefined {
@@ -71,6 +72,14 @@ async function main(): Promise<void> {
   const pattern = core.getInput('video', { required: true });
   const outDir = path.resolve(core.getInput('output-dir') || 'thumbnails');
   const failOnError = (bool('fail-on-error') ?? true);
+
+  // ffmpeg is not preinstalled on GitHub-hosted runners, so make sure it is
+  // usable before doing any work.
+  await ensureFfmpeg(
+    core.getInput('ffmpeg-path') || 'ffmpeg',
+    core.getInput('ffprobe-path') || 'ffprobe',
+    (oneOf<InstallMode>('install-ffmpeg', ['auto', 'never'] as const) ?? 'auto')
+  );
 
   const videos = await resolveVideos(pattern);
   core.info(`Found ${videos.length} video file${videos.length === 1 ? '' : 's'}.`);

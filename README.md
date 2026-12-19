@@ -53,7 +53,10 @@ jobs:
 
 That's it. The thumbnail lands in `thumbnails/` as a JPEG.
 
-> `ubuntu-latest` runners already have ffmpeg installed, so there is nothing to set up.
+> ffmpeg is **not** preinstalled on GitHub-hosted runners. On Linux runners this
+> action installs it for you the first time it runs (about 30 seconds), so the
+> example above works as written. On Windows and macOS runners, install it
+> yourself first — see [Requirements](#requirements).
 
 ---
 
@@ -188,6 +191,7 @@ busy frame:
 
 | Input | Default | Description |
 | --- | --- | --- |
+| `install-ffmpeg` | `auto` | Install ffmpeg automatically when the runner lacks it (Linux only). `auto` or `never`. |
 | `ffmpeg-path` | `ffmpeg` | Path to the ffmpeg binary. |
 | `ffprobe-path` | `ffprobe` | Path to the ffprobe binary. |
 | `fail-on-error` | `true` | Fail the step if any video could not be processed. |
@@ -333,12 +337,29 @@ Raising `sample-count` searches harder at the cost of a little time.
 
 ## Requirements
 
-- `ffmpeg` and `ffprobe` on the runner. GitHub-hosted `ubuntu-latest`,
-  `windows-latest` and `macos-latest` images all include them.
-- On a self-hosted runner without ffmpeg, install it first or point `ffmpeg-path`
-  and `ffprobe-path` at your own build.
+This action needs `ffmpeg` and `ffprobe`. They are **not** preinstalled on
+GitHub-hosted runners, which catches most people out.
 
-No native Node modules, so nothing to compile.
+**On Linux runners** you do not need to do anything — if ffmpeg is missing the
+action installs it with `apt` before it starts work. Set `install-ffmpeg: never`
+to turn that off.
+
+**On Windows and macOS runners**, or if you would rather install it yourself,
+add a step before this one:
+
+```yaml
+      # Linux
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # macOS
+      - run: brew install ffmpeg
+      # Windows
+      - run: choco install ffmpeg -y
+```
+
+**On a self-hosted runner** with ffmpeg somewhere unusual, point `ffmpeg-path`
+and `ffprobe-path` at your own build.
+
+No native Node modules, so there is nothing to compile.
 
 ---
 

@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
-    name: Build and test
+  unit:
+    name: Build and unit test
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -16,31 +16,48 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      # Unit tests need no ffmpeg, so they run everywhere cheaply.
+      - run: npm run test:unit
 
+  integration:
+    name: Integration tests (renders real files)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
+      # ffmpeg is NOT preinstalled on GitHub-hosted runners.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - run: npm ci
-      - run: npm run lint
       - run: npm run build
+      # CI=true makes the integration tests fail rather than skip if ffmpeg is missing.
       - run: npm test
+        env:
+          CI: 'true'
 
   check-dist:
     name: dist/ is up to date
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
-
       - run: npm ci
       - run: npm run package
-
       - name: Fail if dist/ differs from the committed build
         run: |
           if [ -n "$(git status --porcelain dist/)" ]; then
@@ -55,6 +72,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      # Needed to build the test clip. The action installs ffmpeg itself when
+      # it is missing, but this step runs before the action.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Build a test clip
         run: |
@@ -86,3 +108,31 @@ jobs:
         with:
           name: example-thumbnails
           path: thumbnails/
+
+  fresh-runner:
+    name: Works on a runner with no ffmpeg
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Deliberately do NOT install ffmpeg: this job proves the action's own
+      # auto-install path works, which is what most users will hit.
+      - name: Confirm ffmpeg really is absent
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            echo "ffmpeg unexpectedly present; this job no longer tests what it claims."
+            exit 1
+          fi
+          echo "ffmpeg absent, as expected."
+
+      - name: Generate a thumbnail
+        id: thumbs
+        uses: ./
+        with:
+          video: test/sample.mp4
+          title: Installed ffmpeg By Itself
+
+      - name: Check it produced something
+        run: |
+          test "${{ steps.thumbs.outputs.count }}" = "1" || { echo "no thumbnail"; exit 1; }
+          ls -lh thumbnails/

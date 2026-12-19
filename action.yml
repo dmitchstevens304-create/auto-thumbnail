@@ -123,6 +123,10 @@ inputs:
     required: false
     default: 'false'
 
+  install-ffmpeg:
+    description: 'Install ffmpeg automatically if the runner does not have it. "auto" (Linux only) or "never".'
+    required: false
+    default: 'auto'
   ffmpeg-path:
     description: 'Path to the ffmpeg binary.'
     required: false

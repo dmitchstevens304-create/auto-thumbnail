@@ -16,7 +16,16 @@ function haveFfmpeg() {
   }
 }
 
-const skip = haveFfmpeg() ? false : 'ffmpeg/ffprobe not available';
+// Skipping when ffmpeg is absent is fine locally, but on CI a silent skip
+// would let a broken renderer look green. Fail loudly there instead.
+const ffmpegPresent = haveFfmpeg();
+if (!ffmpegPresent && process.env.CI) {
+  throw new Error(
+    'ffmpeg/ffprobe are missing on CI. The integration tests must actually run here - ' +
+      'install ffmpeg in the workflow before running the tests.'
+  );
+}
+const skip = ffmpegPresent ? false : 'ffmpeg/ffprobe not available';
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'at-test-'));
 const video = path.join(work, 'clip.mp4');
 

@@ -35494,8 +35494,8 @@ function run(bin, args, maxBuffer = 256 * 1024 * 1024) {
         child.on('error', (e) => {
             if (e.code === 'ENOENT') {
                 reject(new Error(`Could not find "${bin}". ffmpeg and ffprobe must be installed and on PATH. ` +
-                    'GitHub-hosted ubuntu runners include them already; on self-hosted runners ' +
-                    'install ffmpeg, or set the ffmpeg-path input.'));
+                    'They are not preinstalled on GitHub-hosted runners: install ffmpeg in a ' +
+                    'step before this one, or set the ffmpeg-path and ffprobe-path inputs.'));
             }
             else {
                 reject(e);
@@ -36435,6 +36435,7 @@ const path = __importStar(__nccwpck_require__(6928));
 const core = __importStar(__nccwpck_require__(7484));
 const glob = __importStar(__nccwpck_require__(7206));
 const core_1 = __nccwpck_require__(3483);
+const setup_ffmpeg_1 = __nccwpck_require__(9082);
 /** Read an input, returning undefined when it was left blank. */
 function str(name) {
     const v = core.getInput(name);
@@ -36495,6 +36496,9 @@ async function main() {
     const pattern = core.getInput('video', { required: true });
     const outDir = path.resolve(core.getInput('output-dir') || 'thumbnails');
     const failOnError = (bool('fail-on-error') ?? true);
+    // ffmpeg is not preinstalled on GitHub-hosted runners, so make sure it is
+    // usable before doing any work.
+    await (0, setup_ffmpeg_1.ensureFfmpeg)(core.getInput('ffmpeg-path') || 'ffmpeg', core.getInput('ffprobe-path') || 'ffprobe', (oneOf('install-ffmpeg', ['auto', 'never']) ?? 'auto'));
     const videos = await resolveVideos(pattern);
     core.info(`Found ${videos.length} video file${videos.length === 1 ? '' : 's'}.`);
     const allFiles = [];
@@ -36578,6 +36582,108 @@ async function main() {
 main().catch((err) => {
     core.setFailed(err instanceof Error ? err.message : String(err));
 });
+
+
+/***/ }),
+
+/***/ 9082:
+/***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
+
+"use strict";
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.ensureFfmpeg = ensureFfmpeg;
+const os = __importStar(__nccwpck_require__(857));
+const core = __importStar(__nccwpck_require__(7484));
+const ffmpeg_1 = __nccwpck_require__(8866);
+async function isPresent(ffmpegPath, ffprobePath) {
+    try {
+        const a = await (0, ffmpeg_1.run)(ffmpegPath, ['-version']);
+        const b = await (0, ffmpeg_1.run)(ffprobePath, ['-version']);
+        return a.code === 0 && b.code === 0;
+    }
+    catch {
+        return false;
+    }
+}
+const MANUAL_STEP = [
+    'Add this step to your workflow before this one:',
+    '',
+    '  - name: Install ffmpeg',
+    '    run: sudo apt-get update && sudo apt-get install -y ffmpeg',
+    '',
+    'On macOS runners use "brew install ffmpeg", and on Windows runners',
+    '"choco install ffmpeg -y".',
+].join('\n');
+/**
+ * Make sure ffmpeg and ffprobe can be run, installing them if that is both
+ * possible and permitted. Throws with actionable instructions otherwise.
+ */
+async function ensureFfmpeg(ffmpegPath, ffprobePath, mode) {
+    if (await isPresent(ffmpegPath, ffprobePath))
+        return;
+    const custom = ffmpegPath !== 'ffmpeg' || ffprobePath !== 'ffprobe';
+    if (custom) {
+        throw new Error(`Could not run "${ffmpegPath}" and "${ffprobePath}". ` +
+            'Check the ffmpeg-path and ffprobe-path inputs point at real binaries.');
+    }
+    if (mode === 'never') {
+        throw new Error(`ffmpeg is not installed on this runner.\n\n${MANUAL_STEP}`);
+    }
+    if (os.platform() !== 'linux') {
+        throw new Error(`ffmpeg is not installed on this ${os.platform()} runner, and this action only ` +
+            `installs it automatically on Linux.\n\n${MANUAL_STEP}`);
+    }
+    core.info('ffmpeg not found on this runner. Installing it with apt...');
+    const update = await (0, ffmpeg_1.run)('sudo', ['apt-get', 'update', '-qq']);
+    if (update.code !== 0) {
+        core.warning('apt-get update did not succeed; trying the install anyway.');
+    }
+    const install = await (0, ffmpeg_1.run)('sudo', [
+        'apt-get', 'install', '-y', '-qq', '--no-install-recommends', 'ffmpeg',
+    ]);
+    if (install.code !== 0) {
+        throw new Error('Installing ffmpeg automatically failed.\n' +
+            `${install.stderr.trim().split('\n').slice(-4).join('\n')}\n\n${MANUAL_STEP}`);
+    }
+    if (!(await isPresent(ffmpegPath, ffprobePath))) {
+        throw new Error(`ffmpeg still could not be run after installing it.\n\n${MANUAL_STEP}`);
+    }
+    core.info('ffmpeg installed.');
+}
 
 
 /***/ }),

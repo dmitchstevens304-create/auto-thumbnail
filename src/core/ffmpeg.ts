@@ -32,8 +32,8 @@ export function run(bin: string, args: string[], maxBuffer = 256 * 1024 * 1024):
         reject(
           new Error(
             `Could not find "${bin}". ffmpeg and ffprobe must be installed and on PATH. ` +
-              'GitHub-hosted ubuntu runners include them already; on self-hosted runners ' +
-              'install ffmpeg, or set the ffmpeg-path input.'
+              'They are not preinstalled on GitHub-hosted runners: install ffmpeg in a ' +
+              'step before this one, or set the ffmpeg-path and ffprobe-path inputs.'
           )
         );
       } else {

@@ -3,4 +3,5 @@ lib/
 *.log
 .DS_Store
 test/fixtures/*.mp4
+!test/sample.mp4
 test/output/
