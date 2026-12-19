@@ -1,0 +1,56 @@
+{
+  "name": "auto-thumbnail",
+  "version": "1.0.0",
+  "description": "Automatically generate YouTube-ready thumbnails from video files - picks the best frame and overlays your title. Runs as a GitHub Action or as a library.",
+  "main": "lib/core/index.js",
+  "types": "lib/core/index.d.ts",
+  "bin": {
+    "auto-thumbnail": "lib/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "bundle": "ncc build src/index.ts -o dist --license licenses.txt",
+    "package": "npm run build && npm run bundle",
+    "test": "node --test test/*.test.js",
+    "lint": "tsc --noEmit",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "thumbnail",
+    "youtube",
+    "video",
+    "ffmpeg",
+    "github-action",
+    "automation",
+    "creator-tools"
+  ],
+  "author": "Mitch Stevens",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@actions/core": "^2.0.3",
+    "@actions/glob": "^0.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@vercel/ncc": "^0.38.3",
+    "typescript": "^5.7.2"
+  },
+  "files": [
+    "lib/",
+    "assets/",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dmitchstevens304-create/auto-thumbnail.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dmitchstevens304-create/auto-thumbnail/issues"
+  },
+  "homepage": "https://github.com/dmitchstevens304-create/auto-thumbnail#readme"
+}

@@ -1,0 +1,28 @@
+name: Release
+
+# Keeps the floating major tag (v1) pointing at the newest v1.x.y release, so
+# users who reference @v1 pick up fixes automatically.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  move-major-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Point the major tag at this release
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          MAJOR="${TAG%%.*}"
+          echo "Release $TAG -> moving $MAJOR"
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git tag -f "$MAJOR" "$TAG"
+          git push origin "$MAJOR" --force

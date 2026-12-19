@@ -1,0 +1,46 @@
+# Copy this into .github/workflows/ in your own repository.
+#
+# Generates three thumbnail options for every video added to videos/,
+# then commits them back to the repo.
+
+name: Thumbnails
+
+on:
+  push:
+    paths:
+      - 'videos/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  thumbnails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate thumbnails
+        id: thumbs
+        uses: dmitchstevens304-create/auto-thumbnail@v1
+        with:
+          video: 'videos/**/*.mp4'
+          title: ${{ github.event.head_commit.message }}
+          font: anton
+          variants: 3
+          min-gap: 8
+          placement: bottom
+          scrim: gradient
+
+      - name: Commit them back
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add thumbnails/
+          git diff --staged --quiet || git commit -m "Add thumbnails (${{ steps.thumbs.outputs.count }})"
+          git push
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: thumbnails
+          path: thumbnails/

@@ -1,0 +1,151 @@
+name: 'Auto Thumbnail Creator'
+description: 'Generate YouTube-ready thumbnails from your videos automatically - picks the sharpest frame and overlays your title.'
+author: 'Mitch Stevens'
+
+branding:
+  icon: 'image'
+  color: 'purple'
+
+inputs:
+  video:
+    description: 'Path to a video file, or a glob such as "videos/**/*.mp4".'
+    required: true
+  output-dir:
+    description: 'Directory the thumbnails are written to.'
+    required: false
+    default: 'thumbnails'
+  basename:
+    description: 'Base filename, without extension. Defaults to the video filename. Only used when a single video is matched.'
+    required: false
+
+  title:
+    description: 'Headline drawn on the thumbnail. Leave blank for a clean frame grab with no text.'
+    required: false
+  subtitle:
+    description: 'Smaller supporting line under the headline.'
+    required: false
+  uppercase:
+    description: 'Upper-case the headline.'
+    required: false
+    default: 'false'
+
+  font:
+    description: 'Bundled font (anton, bebas, oswald, archivo, poppins, montserrat) or a path to your own .ttf/.otf file.'
+    required: false
+    default: 'anton'
+  subtitle-font:
+    description: 'Font for the subtitle. Defaults to the headline font.'
+    required: false
+  font-size:
+    description: 'Force a headline size in px. Leave blank to size automatically to fit.'
+    required: false
+  title-color:
+    description: 'Headline colour, e.g. "#FFFFFF".'
+    required: false
+    default: '#FFFFFF'
+  subtitle-color:
+    description: 'Subtitle colour.'
+    required: false
+    default: '#F2C200'
+  stroke-color:
+    description: 'Outline colour drawn around the text.'
+    required: false
+    default: '#000000'
+  stroke-width:
+    description: 'Outline thickness in px. Set to 0 for no outline.'
+    required: false
+    default: '6'
+
+  placement:
+    description: 'Where the text sits: bottom, top, center, left or right.'
+    required: false
+    default: 'bottom'
+  scrim:
+    description: 'Shading behind the text so it stays readable: gradient, box, darken or none.'
+    required: false
+    default: 'gradient'
+  scrim-opacity:
+    description: 'Strength of the shading, 0 to 1.'
+    required: false
+    default: '0.72'
+
+  logo:
+    description: 'Path to a logo or watermark image to composite onto the thumbnail.'
+    required: false
+  logo-position:
+    description: 'Logo corner: top-left, top-right, bottom-left or bottom-right.'
+    required: false
+    default: 'top-right'
+  logo-scale:
+    description: 'Logo width as a fraction of the thumbnail width.'
+    required: false
+    default: '0.16'
+
+  width:
+    description: 'Output width in px.'
+    required: false
+    default: '1280'
+  height:
+    description: 'Output height in px.'
+    required: false
+    default: '720'
+  format:
+    description: 'Output format: jpg or png.'
+    required: false
+    default: 'jpg'
+  quality:
+    description: 'JPEG quality, 2 (best) to 31 (worst). Ignored for PNG.'
+    required: false
+    default: '2'
+  variants:
+    description: 'How many different thumbnails to generate per video, for A/B testing.'
+    required: false
+    default: '1'
+
+  sample-count:
+    description: 'How many candidate frames to sample and score. More is slower but more thorough.'
+    required: false
+    default: '14'
+  skip-start:
+    description: 'Fraction of the video to ignore at the start, avoiding intros and black frames.'
+    required: false
+    default: '0.08'
+  skip-end:
+    description: 'Fraction of the video to ignore at the end, avoiding end cards.'
+    required: false
+    default: '0.08'
+  min-gap:
+    description: 'Minimum seconds between the frames chosen for different variants.'
+    required: false
+    default: '3'
+  no-score:
+    description: 'Skip frame scoring and grab frames at fixed intervals instead. Faster, lower quality picks.'
+    required: false
+    default: 'false'
+
+  ffmpeg-path:
+    description: 'Path to the ffmpeg binary.'
+    required: false
+    default: 'ffmpeg'
+  ffprobe-path:
+    description: 'Path to the ffprobe binary.'
+    required: false
+    default: 'ffprobe'
+  fail-on-error:
+    description: 'Fail the step if any video could not be processed.'
+    required: false
+    default: 'true'
+
+outputs:
+  thumbnails:
+    description: 'Newline-separated paths of every thumbnail generated.'
+  thumbnail:
+    description: 'Path of the first thumbnail generated.'
+  count:
+    description: 'How many thumbnails were generated.'
+  json:
+    description: 'JSON array describing each video, its thumbnails and the timestamps chosen.'
+
+runs:
+  using: 'node24'
+  main: 'dist/index.js'

@@ -1,0 +1,5 @@
+# The Action runs dist/index.js directly, so the bundle is committed.
+# Mark it generated so GitHub collapses it in diffs and excludes it from
+# language statistics.
+dist/** linguist-generated=true
+assets/fonts/** binary

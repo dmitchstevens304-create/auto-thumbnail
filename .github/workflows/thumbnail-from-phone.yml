@@ -1,0 +1,97 @@
+# Run this from your phone: GitHub app -> this repo -> Actions ->
+# "Thumbnail from phone" -> Run workflow. Fill the boxes, tap Run.
+# The finished thumbnails appear as a downloadable artifact on the run.
+
+name: Thumbnail from phone
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: 'Direct link to the video (Dropbox/Drive/S3 direct download). Leave blank to use the file path below.'
+        required: false
+        type: string
+      video_path:
+        description: 'Or a video already in this repo'
+        required: false
+        default: 'videos/clip.mp4'
+        type: string
+      title:
+        description: 'Headline text'
+        required: true
+        type: string
+      subtitle:
+        description: 'Second line (optional)'
+        required: false
+        type: string
+      font:
+        description: 'Font'
+        required: true
+        default: 'anton'
+        type: choice
+        options: [anton, bebas, oswald, archivo, poppins, montserrat]
+      variants:
+        description: 'How many options to generate'
+        required: true
+        default: '3'
+        type: choice
+        options: ['1', '2', '3', '4', '5']
+      placement:
+        description: 'Where the text sits'
+        required: true
+        default: 'bottom'
+        type: choice
+        options: [bottom, top, center, left, right]
+      uppercase:
+        description: 'SHOUT THE HEADLINE'
+        required: true
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+jobs:
+  thumbnail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch the video
+        id: source
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          VIDEO_PATH: ${{ inputs.video_path }}
+        run: |
+          set -euo pipefail
+          if [ -n "$VIDEO_URL" ]; then
+            echo "Downloading from the link provided..."
+            curl -fsSL --max-time 600 -o phone-clip.mp4 "$VIDEO_URL"
+            SOURCE="phone-clip.mp4"
+          else
+            if [ ! -f "$VIDEO_PATH" ]; then
+              echo "No video at '$VIDEO_PATH', and no link was given."
+              echo "Either upload a video to this repo, or paste a direct download link."
+              exit 1
+            fi
+            SOURCE="$VIDEO_PATH"
+          fi
+          ls -lh "$SOURCE"
+          echo "path=$SOURCE" >> "$GITHUB_OUTPUT"
+
+      - name: Make the thumbnails
+        id: thumbs
+        uses: ./
+        with:
+          video: ${{ steps.source.outputs.path }}
+          title: ${{ inputs.title }}
+          subtitle: ${{ inputs.subtitle }}
+          font: ${{ inputs.font }}
+          variants: ${{ inputs.variants }}
+          placement: ${{ inputs.placement }}
+          uppercase: ${{ inputs.uppercase }}
+
+      - name: Upload them
+        uses: actions/upload-artifact@v5
+        with:
+          name: thumbnails
+          path: thumbnails/
+          if-no-files-found: error
