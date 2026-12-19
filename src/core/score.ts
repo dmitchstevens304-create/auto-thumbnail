@@ -154,26 +154,44 @@ export function scoreFrames(times: number[], metrics: RawMetrics[]): FrameCandid
 }
 
 /**
+ * Frames scoring below this fraction of the best are treated as a last
+ * resort. In practice these are black frames, fades and blown-out whites.
+ */
+const QUALITY_FLOOR = 0.4;
+
+/**
  * Choose `count` frames, best first, keeping them at least `minGap` seconds
  * apart so a set of variants doesn't show the same moment repeatedly.
+ *
+ * Quality outranks spacing. On a short clip the gap can be wide enough that
+ * the only frame far enough from the winner is a black one — putting that in
+ * front of a viewer is worse than two thumbnails from nearby moments, so the
+ * gap is relaxed before a poor frame is considered.
  */
 export function pickSpaced(candidates: FrameCandidate[], count: number, minGap: number): FrameCandidate[] {
   const ranked = [...candidates].sort((a, b) => b.score - a.score);
+  if (ranked.length === 0) return [];
+
+  const floor = ranked[0].score * QUALITY_FLOOR;
+  const good = ranked.filter((c) => c.score >= floor);
+  const poor = ranked.filter((c) => c.score < floor);
+
   const chosen: FrameCandidate[] = [];
-
-  for (const c of ranked) {
-    if (chosen.length >= count) break;
-    if (chosen.every((p) => Math.abs(p.time - c.time) >= minGap)) {
-      chosen.push(c);
+  const fill = (pool: FrameCandidate[], gap: number): void => {
+    for (const c of pool) {
+      if (chosen.length >= count) return;
+      if (chosen.includes(c)) continue;
+      if (chosen.every((p) => Math.abs(p.time - c.time) >= gap)) chosen.push(c);
     }
-  }
+  };
 
-  // If the spacing rule was too strict to fill the quota, relax it rather
-  // than returning fewer thumbnails than the user asked for.
-  for (const c of ranked) {
-    if (chosen.length >= count) break;
-    if (!chosen.includes(c)) chosen.push(c);
-  }
+  // Widest spacing among decent frames first, then progressively relax.
+  fill(good, minGap);
+  if (chosen.length < count) fill(good, minGap / 2);
+  if (chosen.length < count) fill(good, 0);
+  // Only now consider frames we would rather not use at all.
+  if (chosen.length < count) fill(poor, minGap);
+  if (chosen.length < count) fill(poor, 0);
 
   return chosen;
 }

@@ -102,6 +102,29 @@ test('pickSpaced keeps chosen frames apart but still fills the quota', () => {
   assert.strictEqual(tight.length, 3);
 });
 
+test('a black frame is never chosen just to satisfy the spacing rule', () => {
+  // Mirrors a real short clip: black at the start, good content at the end.
+  // minGap is wide enough that only the black frame is far from the winner.
+  const cands = [
+    { time: 0.5, score: 0.02, sharpness: 0, brightness: 2, contrast: 0, colorfulness: 0 },
+    { time: 3.5, score: 0.81, sharpness: 20, brightness: 130, contrast: 50, colorfulness: 40 },
+    { time: 4.0, score: 0.84, sharpness: 22, brightness: 128, contrast: 52, colorfulness: 42 },
+  ];
+  const picked = pickSpaced(cands, 3, 3);
+  assert.strictEqual(picked.length, 3, 'should still return the requested count');
+  // The two good frames must come before the black one.
+  assert.deepStrictEqual(
+    picked.slice(0, 2).map((p) => p.time).sort((a, b) => a - b),
+    [3.5, 4.0],
+    'the two good frames should be picked first'
+  );
+
+  // With only two asked for, the black frame must not appear at all.
+  const two = pickSpaced(cands, 2, 3);
+  assert.strictEqual(two.length, 2);
+  assert.ok(!two.some((p) => p.time === 0.5), 'black frame must not be used when a good one exists');
+});
+
 test('sampleTimes stays inside the video and respects skips', () => {
   const info = { duration: 100, width: 1920, height: 1080 };
   const times = sampleTimes(info, 10, 0.1, 0.1);

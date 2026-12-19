@@ -33,5 +33,10 @@ export declare function scoreFrames(times: number[], metrics: RawMetrics[]): Fra
 /**
  * Choose `count` frames, best first, keeping them at least `minGap` seconds
  * apart so a set of variants doesn't show the same moment repeatedly.
+ *
+ * Quality outranks spacing. On a short clip the gap can be wide enough that
+ * the only frame far enough from the winner is a black one — putting that in
+ * front of a viewer is worse than two thumbnails from nearby moments, so the
+ * gap is relaxed before a poor frame is considered.
  */
 export declare function pickSpaced(candidates: FrameCandidate[], count: number, minGap: number): FrameCandidate[];
